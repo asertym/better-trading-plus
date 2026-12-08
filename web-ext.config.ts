@@ -9,7 +9,7 @@ mkdirSync(chromiumProfile, { recursive: true })
 mkdirSync(firefoxProfile, { recursive: true })
 
 export default {
-    chromiumProfile,
-    firefoxProfile,
-    keepProfileChanges: true,
+  chromiumProfile,
+  firefoxProfile,
+  keepProfileChanges: true,
 } satisfies WebExtConfig

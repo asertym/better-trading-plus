@@ -60,9 +60,9 @@ The extension is built on **WXT**, which compiles multiple entrypoints from `src
 Main layers:
 
 - **Entrypoints** (`src/entrypoints/`) — WXT-managed scripts:
-    - `content.tsx` — the main content script, injected at `document_start` into `*://*.pathofexile.com/trade*`. It boots every feature via `startFeature(...)`, renders the React panel into a **shadow DOM** (`createShadowRootUi`), and wires up message listeners for item capture.
-    - `background.ts` — service worker: registers the Live Search coordinator and answers runtime messages for poe.ninja price/currency lookups.
-    - `item-capture.ts`, `live-search.ts`, `search-history.ts` — **unlisted scripts** injected into the page to intercept item data, live sockets, and navigation history.
+  - `content.tsx` — the main content script, injected at `document_start` into `*://*.pathofexile.com/trade*`. It boots every feature via `startFeature(...)`, renders the React panel into a **shadow DOM** (`createShadowRootUi`), and wires up message listeners for item capture.
+  - `background.ts` — service worker: registers the Live Search coordinator and answers runtime messages for poe.ninja price/currency lookups.
+  - `item-capture.ts`, `live-search.ts`, `search-history.ts` — **unlisted scripts** injected into the page to intercept item data, live sockets, and navigation history.
 - **App / UI** (`src/app/ContentApp.tsx`, `src/components/`, `src/features/`) — React panel rendered in a shadow root with three pages (Bookmarks, History, Pinned) plus About and Changelog views. Each feature is wrapped in a `FeatureBoundary` so one failing feature does not take down the rest.
 - **Stores** (`src/stores/`) — lightweight **Zustand** stores: `settings` (disabled feature flags), `results` (captured items, capped at 2000), `pinned`, `panel`.
 - **Controllers** (`src/lib/`) — orchestration logic such as `pageController.ts` (tab titles + history recording) and `resultsController.ts` (per-row DOM enhancers).
@@ -101,9 +101,9 @@ Key design patterns:
 ## Specific Integrations
 
 - **poe.ninja** (host permission `https://poe.ninja/*`) — economy API for currency ratios and item prices.
-    - `src/integrations/poe-ninja/http.ts` builds `/poe{1|2}/api/economy/{source}/overview?league=...&type=...` requests with a 15 s timeout and a custom `User-Agent`.
-    - `src/lib/prices/itemPrices.ts` iterates item categories, caches each category in `browser.storage.local` for **1 hour** (`ttl = 3_600_000`), and stops new network requests after the first HTTP **429**.
-    - Requests are dispatched from the background worker via runtime messages; results feed equivalent-pricing and sparkline enhancers.
+  - `src/integrations/poe-ninja/http.ts` builds `/poe{1|2}/api/economy/{source}/overview?league=...&type=...` requests with a 15 s timeout and a custom `User-Agent`.
+  - `src/lib/prices/itemPrices.ts` iterates item categories, caches each category in `browser.storage.local` for **1 hour** (`ttl = 3_600_000`), and stops new network requests after the first HTTP **429**.
+  - Requests are dispatched from the background worker via runtime messages; results feed equivalent-pricing and sparkline enhancers.
 - **pathofexile.com trade site** — DOM manipulation of search inputs, result rows, meta tags, and live WebSocket sockets. All selectors/adapters live in `src/integrations/poe-trade/`. Item data is captured by the `item-capture.ts` unlisted script and passed to the content script via `window.postMessage` (payload capped at 500 KB).
 - **Wiki / PoEDB** — `src/integrations/item-references/links.ts` generates per-version links (`poewiki.net`/`poe2wiki.net`, `poedb.tw`/`poe2db.tw`).
 - **Live Search sockets** — parsed in `src/integrations/poe-trade/live/protocol.ts`; coordination is background-owned.
@@ -146,12 +146,12 @@ There are **no runtime env vars** required by the extension itself.
 - **Add a feature flag:** register the id in `src/stores/settings.ts` (`enhancerIds` or `searchEnhancementIds`) and gate the enhancer on `useSettingsStore`.
 - **Release a version:** create/commit `changelogs/<version>.md` with a title and `## Added` / `## Changed` / `## Fixed` sections, bump `package.json`, then:
 
-    ```bash
-    pnpm run release -- patch       # local version commit + tag (minor/major also supported)
-    pnpm run release -- patch -y    # also push branch + tag to origin
-    ```
+  ```bash
+  pnpm run release -- patch       # local version commit + tag (minor/major also supported)
+  pnpm run release -- patch -y    # also push branch + tag to origin
+  ```
 
-    The script validates the changelog and requires a clean tree. Git hooks (pre-commit on staged `package.json`, pre-push on `v*` tags) and the GitHub Actions workflow all re-run the checks, so validation cannot be bypassed. GitHub Actions tests, packages both browsers, and publishes the release; run `make upload-firefox` separately for AMO submission.
+  The script validates the changelog and requires a clean tree. Git hooks (pre-commit on staged `package.json`, pre-push on `v*` tags) and the GitHub Actions workflow all re-run the checks, so validation cannot be bypassed. GitHub Actions tests, packages both browsers, and publishes the release; run `make upload-firefox` separately for AMO submission.
 
 ## Testing
 

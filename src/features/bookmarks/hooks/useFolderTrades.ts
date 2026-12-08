@@ -3,17 +3,17 @@ import { getTrades, saveTrades, type Trade } from '../../../lib/bookmarks/storag
 import { bookmarkQueryKeys } from '../../../lib/bookmarks/queryKeys'
 
 export function useFolderTrades(folderId: string) {
-    const client = useQueryClient()
-    const queryKey = bookmarkQueryKeys.trades(folderId)
-    const trades = useQuery({ queryKey, queryFn: () => getTrades(folderId) })
-    const mutation = useMutation({
-        mutationFn: (items: Trade[]) => saveTrades(folderId, items),
-        onMutate: async (items) => {
-            await client.cancelQueries({ queryKey })
-            client.setQueryData(queryKey, items)
-        },
-        onError: () => client.invalidateQueries({ queryKey }),
-        onSuccess: () => client.invalidateQueries({ queryKey }),
-    })
-    return { trades, mutation }
+  const client = useQueryClient()
+  const queryKey = bookmarkQueryKeys.trades(folderId)
+  const trades = useQuery({ queryKey, queryFn: () => getTrades(folderId) })
+  const mutation = useMutation({
+    mutationFn: (items: Trade[]) => saveTrades(folderId, items),
+    onMutate: async (items) => {
+      await client.cancelQueries({ queryKey })
+      client.setQueryData(queryKey, items)
+    },
+    onError: () => client.invalidateQueries({ queryKey }),
+    onSuccess: () => client.invalidateQueries({ queryKey }),
+  })
+  return { trades, mutation }
 }
