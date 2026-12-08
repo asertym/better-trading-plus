@@ -23,3 +23,17 @@ it('persists opting out of tab search history across reloads', async () => {
   const reloaded = await import('../../src/stores/settings')
   expect(reloaded.useSettingsStore.getState().disabled).toContain('search-history')
 })
+
+it.each([
+  { saved: 'default-stat-filter-tilde,default-search-filter-tilde', expected: 'default-search-filter-tilde' },
+  { saved: 'default-stat-filter-tilde,other', expected: 'other' },
+  { saved: 'default-search-filter-tilde,other', expected: 'other' },
+])(
+  'migrates the tilde setting into one toggle (%j)',
+  async ({ saved, expected }) => {
+    const { migrateTildeSetting } = await import('../../src/stores/settings')
+    localStorage.setItem('bt-disabled-settings', saved)
+    migrateTildeSetting()
+    expect(localStorage.getItem('bt-disabled-settings')).toBe(expected)
+  }
+)
