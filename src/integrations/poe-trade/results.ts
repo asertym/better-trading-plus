@@ -9,6 +9,21 @@ export function resultRows(includeExchange = false) {
 export function hasResultRows() {
   return Boolean(document.querySelector('.resultset > div.row'))
 }
+// The site's line above the results: "Showing 100 results (523 matched)" when more
+// exist, "Showing 32 results" when that's all of them, or "No results found".
+// Falls back to the loaded rows, marked inexact when a load-more button is present.
+export function resultCount(): { count: number; exact: boolean } | undefined {
+  const header = document.querySelector('.results > .row-total')?.textContent ?? ''
+  const found = /([\d,.]+)\s+matched/i.exec(header) || /showing\s+([\d,.]+)\s+results?/i.exec(header)
+  if (found) {
+    const count = parseInt(found[1].replace(/\D/g, ''), 10)
+    if (Number.isFinite(count)) return { count, exact: true }
+  }
+  if (/no results/i.test(header)) return { count: 0, exact: true }
+  const rows = resultRows()
+  if (!rows.length) return undefined
+  return { count: rows.length, exact: !document.querySelector('.resultset .load-more-btn') }
+}
 export function isSearchElement(node: EventTarget | null) {
   return node instanceof Element && Boolean(node.closest('.search-advanced-pane'))
 }

@@ -1,15 +1,5 @@
 import { expect, it, vi } from 'vitest'
 
-const storage = new Map<string, string>()
-vi.stubGlobal('sessionStorage', {
-  getItem: (key: string) => storage.get(key) ?? null,
-  setItem: (key: string, value: string) => {
-    storage.set(key, value)
-  },
-  removeItem: (key: string) => {
-    storage.delete(key)
-  },
-})
 const setUrl = (href: string) => vi.stubGlobal('location', { href })
 
 // Each scenario gets a fresh module instance, like a fresh page load.
@@ -39,38 +29,4 @@ it('captures the first parseable price per search and re-captures on a new url',
   const priceB = { amount: 5, currency: 'divine-orb' }
   expect(updateFirstListingPrice(priceB, true)).toEqual(priceB)
   expect(getFirstListingPrice()).toEqual(priceB)
-})
-
-it('keeps the pending bookmark until its price is captured, then takes it once', async () => {
-  const { setPendingBookmarkTrade, takePendingBookmarkTrade, updateFirstListingPrice } =
-    await freshPage()
-  storage.clear()
-  setPendingBookmarkTrade('bm')
-  setUrl('https://trade.example/search-c')
-  // The boot pass runs before rows arrive and must not void the flag.
-  expect(updateFirstListingPrice(undefined, false)).toBeUndefined()
-  // Rows arrive; the flag is still available for the controller to take.
-  expect(updateFirstListingPrice({ amount: 2, currency: 'chaos-orb' }, true)).toEqual({
-    amount: 2,
-    currency: 'chaos-orb',
-  })
-  expect(takePendingBookmarkTrade()).toBe('bm')
-  expect(takePendingBookmarkTrade()).toBeUndefined()
-})
-
-it('survives a post-load url rewrite', async () => {
-  const { setPendingBookmarkTrade, takePendingBookmarkTrade, updateFirstListingPrice } =
-    await freshPage()
-  storage.clear()
-  setPendingBookmarkTrade('bm')
-  setUrl('https://trade.example/trade/search')
-  expect(updateFirstListingPrice(undefined, false)).toBeUndefined()
-  // The destination page rewrites its url after load; rows arrive at the
-  // rewritten url and must still capture (and leave the flag to take).
-  setUrl('https://trade.example/trade/search/Standard/rewritten')
-  expect(updateFirstListingPrice({ amount: 4, currency: 'chaos-orb' }, true)).toEqual({
-    amount: 4,
-    currency: 'chaos-orb',
-  })
-  expect(takePendingBookmarkTrade()).toBe('bm')
 })

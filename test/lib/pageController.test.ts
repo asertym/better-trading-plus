@@ -3,8 +3,10 @@ import { QueryClient } from '@tanstack/react-query'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../../src/lib/bookmarks/storage', () => ({ getFolders: vi.fn(), getTrades: vi.fn() }))
 vi.mock('../../src/lib/history', () => ({ recordCurrentSearch: vi.fn() }))
+vi.mock('../../src/integrations/poe-trade/searchQuery', () => ({ searchTitle: vi.fn() }))
 import { getFolders, getTrades } from '../../src/lib/bookmarks/storage'
 import { recordCurrentSearch } from '../../src/lib/history'
+import { searchTitle } from '../../src/integrations/poe-trade/searchQuery'
 import { startPageController } from '../../src/lib/pageController'
 afterEach(() => vi.restoreAllMocks())
 it('uses healthy bookmark titles when history and another folder fail', async () => {
@@ -54,6 +56,23 @@ async function startController() {
     },
   }
 }
+it('prefers the decoded slug title over stat filters when no bookmark matches', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  window.history.replaceState({}, '', '/trade/search/Standard/H4sIslug')
+  document.title = 'Trade'
+  vi.mocked(recordCurrentSearch).mockResolvedValue(true)
+  vi.mocked(getFolders).mockResolvedValue([])
+  vi.mocked(searchTitle).mockResolvedValue('Haunting Memories Turquoise Amulet')
+  const client = new QueryClient()
+  const stop = startPageController(client)
+  try {
+    await vi.waitFor(() => expect(document.title).toBe('Haunting Memories Turquoise Amulet - Trade'))
+  } finally {
+    stop()
+    client.clear()
+  }
+})
 it('records a submitted search even when the slug does not change', async () => {
   const before = calls()
   const controller = await startController()

@@ -8,6 +8,7 @@ import { currentLocation } from '../../../integrations/poe-trade/location'
 import { getFirstListingPrice } from '../../../lib/results/pageCapture'
 import { type Folder, type Trade } from '../../../lib/bookmarks/storage'
 import { recommendTitle } from '../../../integrations/poe-trade/searchPanel'
+import { searchItemName } from '../../../integrations/poe-trade/searchQuery'
 import { useFolderTrades } from '../hooks/useFolderTrades'
 import { FolderHeader } from './FolderHeader'
 import { TradeEditorDialog } from './TradeEditorDialog'
@@ -57,13 +58,15 @@ export function FolderView({
       save(next)
     }
   }
-  const register = () => {
+  const register = async () => {
     const { league: _, ...location } = currentLocation()
     if (!location.slug) return setError('Run a trade search before registering it.')
     const price = getFirstListingPrice()
     setDraft({
       id: crypto.randomUUID(),
-      title: recommendTitle(),
+      // The item name decoded from the slug beats the panel read, which is empty
+      // on pages loaded straight from an encoded url.
+      title: (await searchItemName(location.slug, '', location.version)) || recommendTitle(),
       location,
       completedAt: null,
       ...(price ? { lastObservedPrice: price } : {}),
