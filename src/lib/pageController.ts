@@ -6,6 +6,7 @@ import { watchSearchSubmissions } from '../integrations/poe-trade/searchSubmit'
 import { getFolders, getTrades } from './bookmarks/storage'
 import { recordCurrentSearch } from './history'
 import { recommendTitle } from '../integrations/poe-trade/searchPanel'
+import { searchTitle } from '../integrations/poe-trade/searchQuery'
 
 export function startPageController(client: QueryClient) {
   let previous = ''
@@ -74,7 +75,13 @@ export function startPageController(client: QueryClient) {
             )
         )
       ).flat()
-      const segment = matches[0]?.title || (context.type === 'search' ? recommendTitle() : '')
+      // Title priority: the saved bookmark, then the item name decoded from the
+      // slug itself (no DOM needed), and only then the panel's stat filters.
+      const segment =
+        matches[0]?.title ||
+        (context.type === 'search'
+          ? (await searchTitle(context.slug, context.version)) || recommendTitle()
+          : '')
       if (!stopped) {
         title = (segment ? segment + ' - ' : '') + baseTitle
         writeTitle()

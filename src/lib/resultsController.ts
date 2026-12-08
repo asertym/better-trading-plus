@@ -1,5 +1,12 @@
 import { reportIntegrationIssue } from '../integrations/diagnostics'
-import { recordTradePrice, type TradePriceSnapshot } from './bookmarks/storage'
+import {
+  findMatchingTrades,
+  nextTradeStats,
+  updateTradeStats,
+  type Folder,
+  type Trade,
+  type TradePriceSnapshot,
+} from './bookmarks/storage'
 import { bookmarkQueryKeys } from './bookmarks/queryKeys'
 import { subscribePageUpdates } from './page/updates'
 import { installEnhancer, disposeEnhancer } from './results/enhancers/isolation'
@@ -11,6 +18,7 @@ import {
   isSearchElement,
   isModNode,
   readListingPrice,
+  resultCount,
 } from '../integrations/poe-trade/results'
 import { useResultsStore } from '../stores/results'
 import type { QueryClient } from '@tanstack/react-query'
@@ -19,7 +27,7 @@ import { usePinnedStore } from '../stores/pinned'
 import { currentLocation } from '../integrations/poe-trade/location'
 import { getCurrencyRatios } from './prices/currencyRatios'
 import { createSimilarGroupState, regroupSimilarRows } from './results/similarGroups'
-import { takePendingBookmarkTrade, updateFirstListingPrice } from './results/pageCapture'
+import { updateFirstListingPrice } from './results/pageCapture'
 import { addEquivalentPrices } from './results/enhancers/equivalentPricing'
 import { addPinButton } from './results/enhancers/pinning'
 import { addItemLinks } from './results/enhancers/itemLinks'
@@ -40,6 +48,8 @@ export function startResultsController(client: QueryClient) {
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let scheduled: ReturnType<typeof setTimeout> | undefined
   let ratioRequest: { key: string; value?: Record<string, number>; retryAfter?: number } | undefined
+  let statsSlug: string | undefined
+  let statsTargets: { folder: Folder; trade: Trade }[] = []
   const pricedRows = new Set<HTMLElement>()
   const cleanups = new Map<HTMLElement, (() => void)[]>()
   const toFirstListingPrice = (row: HTMLElement): TradePriceSnapshot | undefined => {
@@ -48,13 +58,72 @@ export function startResultsController(client: QueryClient) {
       ? { amount: price.amount, currency: price.currency, icon: price.icon?.src }
       : undefined
   }
-  const consumeBookmarkCapture = (price: TradePriceSnapshot) => {
-    const tradeId = takePendingBookmarkTrade()
-    if (!tradeId) return
-    void recordTradePrice(tradeId, price).then((folderId) => {
-      if (folderId && !stopped)
-        client.invalidateQueries({ queryKey: bookmarkQueryKeys.trades(folderId) })
-    })
+  // The lowest loaded listing, chaos-normalized when ratios are available so visits
+  // compare across currencies. Without ratios, only single-currency searches qualify.
+  // shortcut: drops listings in currencies without a loaded ratio;
+  // upgrade: fall back to single-currency mode when ratio coverage is incomplete.
+  const lowestOf = (
+    rows: HTMLElement[],
+    ratios?: Record<string, number>
+  ): TradePriceSnapshot | undefined => {
+    let best:
+      | { amount: number; currency: string; icon?: string; chaos?: number; value: number }
+      | undefined
+    let singleCurrency: string | undefined
+    for (const row of rows) {
+      const price = readListingPrice(row)
+      if (!Number.isFinite(price.amount) || !price.currency) continue
+      if (ratios) {
+        const rate = ratios[price.currency]
+        if (!rate) continue
+        const chaos = price.amount * rate
+        if (!best || chaos < best.value)
+          best = { amount: price.amount, currency: price.currency, icon: price.icon?.src, chaos, value: chaos }
+      } else {
+        if (singleCurrency && singleCurrency !== price.currency) return undefined
+        singleCurrency = price.currency
+        if (!best || price.amount < best.value)
+          best = { amount: price.amount, currency: price.currency, icon: price.icon?.src, value: price.amount }
+      }
+    }
+    if (!best) return undefined
+    const { value: _value, ...snapshot } = best
+    return snapshot
+  }
+  // Record stats on the bookmark matching this search (if any). Folders and trades
+  // come straight from storage (not the panel's query cache, which only holds what
+  // the panel has rendered), so every bookmark is a candidate. The matched targets
+  // are cached per slug so repeated DOM mutations on the same search skip the
+  // N+1 storage reads.
+  const recordBookmarkStats = (rows: HTMLElement[], ratios?: Record<string, number>) => {
+    const context = currentLocation()
+    if (context.type !== 'search' || !context.slug || !rows.length) return
+    void (async () => {
+      let targets = statsTargets
+      if (statsSlug !== context.slug) {
+        statsSlug = context.slug
+        targets = await findMatchingTrades(context).catch(() => {
+          reportIntegrationIssue('bookmarks', 'Stats trade lookup failed')
+          return []
+        })
+        statsTargets = targets
+      }
+      if (!targets.length) return
+      const price = lowestOf(rows, ratios)
+      if (!price) return
+      const count = resultCount()
+      const observed: Omit<TradePriceSnapshot, 'previous'> = {
+        ...price,
+        at: new Date().toISOString(),
+        ...(count ? { count: count.count, countExact: count.exact } : {}),
+      }
+      for (const { folder, trade } of targets) {
+        const next = nextTradeStats(trade.lastObservedPrice, observed)
+        if (!next) continue
+        await updateTradeStats(folder.id, trade.id, next)
+        if (!stopped) client.invalidateQueries({ queryKey: bookmarkQueryKeys.trades(folder.id) })
+      }
+    })()
   }
   const clearEnhancements = () => {
     for (const [row, disposers] of cleanups) {
@@ -88,11 +157,10 @@ export function startResultsController(client: QueryClient) {
           cleanups.delete(row)
           pricedRows.delete(row)
         }
-      const captured = updateFirstListingPrice(
+      updateFirstListingPrice(
         rows[0] ? toFirstListingPrice(rows[0]) : undefined,
         rows.some((row) => !cleanups.has(row))
       )
-      if (captured) void consumeBookmarkCapture(captured)
       if (!rows.length && usePinnedStore.getState().pinned.length)
         usePinnedStore.getState().setPinned([])
       const disabled = useSettingsStore.getState().disabled
@@ -122,6 +190,7 @@ export function startResultsController(client: QueryClient) {
           })
       }
       const ratios = ratioRequest?.key === ratioKey ? ratioRequest.value : undefined
+      recordBookmarkStats(rows, ratios)
       if (stopped) return
       if (disabled !== useSettingsStore.getState().disabled) {
         pending = true

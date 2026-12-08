@@ -26,7 +26,7 @@ export async function searchItemName(
   if (!slug?.startsWith('H4sI')) return fallback.trim()
   try {
     const query = await decodeSearchQuery(slug)
-    for (const value of [query.name, query.type]) {
+    for (const value of [query.name, query.type, query.term]) {
       const option = queryText(value)
       if (!option) continue
       if (
@@ -36,7 +36,8 @@ export async function searchItemName(
         typeof value.discriminator === 'string'
       )
         return resolveItemType(option, value.discriminator, version)
-      return option
+      // Plain-string terms (query.term) are lowercase; title-case them.
+      return typeof value === 'string' ? option.replace(/\b\w/g, (c) => c.toUpperCase()) : option
     }
     return ''
   } catch {

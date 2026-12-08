@@ -5,20 +5,6 @@ import type { TradePriceSnapshot } from '../bookmarks/storage'
 let firstListingPrice: TradePriceSnapshot | undefined
 let captureUrl: string | undefined
 
-const PENDING_BOOKMARK_TRADE_KEY = 'bt-pending-bookmark-trade'
-
-// sessionStorage (not a module variable) because a bookmark click is a full
-// page load: the flag must survive the navigation into the new page.
-export function setPendingBookmarkTrade(tradeId: string) {
-  sessionStorage.setItem(PENDING_BOOKMARK_TRADE_KEY, tradeId)
-}
-// One-shot per search: valid until taken or until the url moves on.
-export function takePendingBookmarkTrade(): string | undefined {
-  const tradeId = sessionStorage.getItem(PENDING_BOOKMARK_TRADE_KEY) ?? undefined
-  if (tradeId !== undefined) sessionStorage.removeItem(PENDING_BOOKMARK_TRADE_KEY)
-  return tradeId
-}
-
 // Searches navigate client-side, so this module's state survives across
 // searches. The url moves to the new search BEFORE its results render (the
 // site encodes typed values into the url), so a url change alone cannot
