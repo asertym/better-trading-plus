@@ -17,7 +17,6 @@ export const searchEnhancementIds = [
   'search-filter-shortcuts',
   'focus-item-search',
   'focus-stat-search',
-  'default-stat-filter-tilde',
   'default-search-filter-tilde',
 ] as const
 
@@ -40,6 +39,23 @@ initializeOptIn('bt-unique-sparklines-initialized', 'unique-price-sparklines')
 initializeOptIn('bt-live-merge-initialized', 'merged-live-searches')
 initializeOptIn('bt-search-tilde-initialized', 'default-search-filter-tilde')
 
+// Combine the separate stat/search tilde toggles into one. Remap saved state so the
+// combined toggle stays on if either input previously had tilde autofill enabled.
+export function migrateTildeSetting() {
+  const saved = preferences.getItem('bt-disabled-settings')
+  if (saved === null) return
+  const disabled = saved.split(',').filter(Boolean)
+  const statOn = !disabled.includes('default-stat-filter-tilde')
+  const searchOn = !disabled.includes('default-search-filter-tilde')
+  const next = disabled.filter((id) => id !== 'default-stat-filter-tilde')
+  if (statOn || searchOn) {
+    const i = next.indexOf('default-search-filter-tilde')
+    if (i !== -1) next.splice(i, 1)
+  }
+  preferences.setItem('bt-disabled-settings', next.join(','))
+}
+migrateTildeSetting()
+
 export type SearchEnhancementId = (typeof searchEnhancementIds)[number]
 
 export const useSettingsStore = create<{
@@ -54,9 +70,6 @@ export const useSettingsStore = create<{
       'maximum-sockets',
       'regroup-similars',
       'default-search-filter-tilde',
-      ...(preferences.getItem('bt-disabled-search-enhancements') ?? 'default-stat-filter-tilde')
-        .split(',')
-        .filter(Boolean),
     ]),
   ],
   toggle: (id) =>

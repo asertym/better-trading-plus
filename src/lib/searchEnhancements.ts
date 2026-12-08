@@ -67,14 +67,10 @@ export function startSearchEnhancements() {
     rememberInput(input)
     const kind = searchInputs.kind(input)
     const setting =
-      kind === 'item'
-        ? 'default-search-filter-tilde'
-        : kind === 'stat'
-          ? 'default-stat-filter-tilde'
-          : undefined
+      kind === 'item' || kind === 'stat' ? 'default-search-filter-tilde' : undefined
     if (event instanceof InputEvent && event.isComposing) return
     if (
-      setting === 'default-search-filter-tilde' &&
+      kind === 'item' &&
       !useSettingsStore.getState().disabled.includes('search-filter-shortcuts') &&
       consumeSearchShortcuts(input, (messages) => showWarnings(input, messages))
     ) {

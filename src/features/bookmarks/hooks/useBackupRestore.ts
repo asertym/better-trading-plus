@@ -6,13 +6,16 @@ import { bookmarkQueryKeys } from '../../../lib/bookmarks/queryKeys'
 export function useBackupRestore(onSuccess: () => void) {
   const client = useQueryClient()
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [busy, setBusy] = useState(false)
   const restore = async (text: string, full: boolean) => {
     setBusy(true)
     setError('')
+    setSuccess('')
     try {
       await importFolders(text, full)
       await client.invalidateQueries({ queryKey: bookmarkQueryKeys.all })
+      setSuccess('Bookmarks imported.')
       onSuccess()
     } catch {
       setError('Unable to import. Check that the file or folder code is valid.')
@@ -20,5 +23,5 @@ export function useBackupRestore(onSuccess: () => void) {
       setBusy(false)
     }
   }
-  return { busy, error, setError, restore }
+  return { busy, error, success, setError, restore }
 }

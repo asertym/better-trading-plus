@@ -9,7 +9,7 @@ export function BackupControls() {
   const [importing, setImporting] = useState(false)
   const closeImport = () => setImporting(false)
   const [code, setCode] = useState('')
-  const { busy, error, setError, restore } = useBackupRestore(() => {
+  const { busy, error, success, setError, restore } = useBackupRestore(() => {
     closeImport()
     setCode('')
   })
@@ -89,6 +89,7 @@ export function BackupControls() {
           event.target.value = ''
         }}
       />
+      {success && <p role="status">{success}</p>}
       {error && <p role="alert">{error}</p>}
     </div>
   )
