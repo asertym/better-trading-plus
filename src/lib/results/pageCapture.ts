@@ -10,13 +10,13 @@ const PENDING_BOOKMARK_TRADE_KEY = 'bt-pending-bookmark-trade'
 // sessionStorage (not a module variable) because a bookmark click is a full
 // page load: the flag must survive the navigation into the new page.
 export function setPendingBookmarkTrade(tradeId: string) {
-    sessionStorage.setItem(PENDING_BOOKMARK_TRADE_KEY, tradeId)
+  sessionStorage.setItem(PENDING_BOOKMARK_TRADE_KEY, tradeId)
 }
 // One-shot per search: valid until taken or until the url moves on.
 export function takePendingBookmarkTrade(): string | undefined {
-    const tradeId = sessionStorage.getItem(PENDING_BOOKMARK_TRADE_KEY) ?? undefined
-    if (tradeId !== undefined) sessionStorage.removeItem(PENDING_BOOKMARK_TRADE_KEY)
-    return tradeId
+  const tradeId = sessionStorage.getItem(PENDING_BOOKMARK_TRADE_KEY) ?? undefined
+  if (tradeId !== undefined) sessionStorage.removeItem(PENDING_BOOKMARK_TRADE_KEY)
+  return tradeId
 }
 
 // Searches navigate client-side, so this module's state survives across
@@ -29,21 +29,21 @@ export function takePendingBookmarkTrade(): string | undefined {
 // react to the moment a search's results first render (the destination page
 // may rewrite its url after load, so this cannot be keyed on url stability).
 export function updateFirstListingPrice(
-    price: TradePriceSnapshot | undefined,
-    hasFreshRows: boolean
+  price: TradePriceSnapshot | undefined,
+  hasFreshRows: boolean
 ): TradePriceSnapshot | undefined {
-    const url = location.href
-    if (captureUrl !== url) {
-        captureUrl = url
-        firstListingPrice = hasFreshRows ? price : undefined
-        return firstListingPrice
-    }
-    if (price !== undefined && firstListingPrice === undefined) {
-        firstListingPrice = price
-        return price
-    }
-    return undefined
+  const url = location.href
+  if (captureUrl !== url) {
+    captureUrl = url
+    firstListingPrice = hasFreshRows ? price : undefined
+    return firstListingPrice
+  }
+  if (price !== undefined && firstListingPrice === undefined) {
+    firstListingPrice = price
+    return price
+  }
+  return undefined
 }
 export function getFirstListingPrice() {
-    return firstListingPrice
+  return firstListingPrice
 }

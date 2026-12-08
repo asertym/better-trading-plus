@@ -2,24 +2,24 @@
 
 /* BETTER TRADING+: Stat filter meta tag colour palette */
 [data-bt-meta-tag-label] {
-    font-size: 0;
+  font-size: 0;
 }
 [data-bt-meta-tag-label]::before {
-    content: attr(data-bt-meta-tag-label);
+  content: attr(data-bt-meta-tag-label);
 }
 [data-bt-meta-tag-label]::after {
-    content: attr(data-bt-meta-stat);
-    font-size: 13px;
+  content: attr(data-bt-meta-stat);
+  font-size: 13px;
 }
 
 .bt-search-shortcut-warning {
-    flex-basis: 100%;
-    padding: 6px 10px;
-    color: #f0c674;
-    background: #282015;
-    border: 1px solid #8a5609;
-    font-size: 13px;
+  flex-basis: 100%;
+  padding: 6px 10px;
+  color: #f0c674;
+  background: #282015;
+  border: 1px solid #8a5609;
+  font-size: 13px;
 }
 .bt-search-shortcut-warning[hidden] {
-    display: none;
+  display: none;
 }

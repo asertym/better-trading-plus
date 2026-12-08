@@ -1,11 +1,11 @@
 export interface ResultItem {
-    name: string
-    baseType: string
-    typeLine: string
-    frameType: number
+  name: string
+  baseType: string
+  typeLine: string
+  frameType: number
 }
 
 export interface ResultEntry {
-    id: string
-    item: ResultItem
+  id: string
+  item: ResultItem
 }
