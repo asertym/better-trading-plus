@@ -31,3 +31,9 @@ jobs:
         with:
           body_path: changelogs/${{ steps.version.outputs.value }}.md
           files: .output/better-trading-plus-*.zip
+      - name: Submit Firefox add-on to AMO
+        env:
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: node scripts/upload.mjs firefox
