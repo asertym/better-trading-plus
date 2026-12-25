@@ -14,6 +14,15 @@ it('normalizes trade1/2 and console routes without losing realm or encoded leagu
     'https://www.pathofexile.com/trade/xbox/League'
   )
 })
+it('accepts the new pathofexile2.com trade host', () => {
+  const url = 'https://pathofexile2.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/query/live'
+  expect(parseLiveSearch(url).socket).toBe(
+    'wss://pathofexile2.com/api/trade2/live/poe2/Conquerors%20of%20Wraeclast/query'
+  )
+  expect(parseLiveSearch(url).scope).toBe(
+    'https://pathofexile2.com/trade2/poe2/Conquerors%20of%20Wraeclast'
+  )
+})
 it('rejects unrelated origins, credentials and malformed routes', () => {
   for (const url of [
     'https://example.com/trade/search/League/query',

@@ -20,6 +20,17 @@ it.each([
   expect(tradeUrl({ version, league, type: 'search', slug: 'query' })).toBe(expected)
   expect(liveSearchUrl(expected + '/live')).toBe(expected + '/live')
 })
+it('builds trade URLs on the pathofexile2.com host', () => {
+  expect(
+    tradeUrl(
+      { version: '2', type: 'search', league: 'poe2/Conquerors of Wraeclast', slug: 'query' },
+      { origin: 'https://pathofexile2.com' }
+    )
+  ).toBe('https://pathofexile2.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/query')
+  expect(liveSearchUrl('https://pathofexile2.com/trade2/search/poe2/Standard/query')).toBe(
+    'https://pathofexile2.com/trade2/search/poe2/Standard/query/live'
+  )
+})
 it('resolves bookmark leagues separately from saved bookmark identities', () => {
   vi.stubGlobal('location', { pathname: '/trade2/search/poe2/Forbidden%20Rites/current' })
   expect(

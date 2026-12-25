@@ -4,7 +4,9 @@ import type { LiveSearch } from '../../../models/liveSearch'
 export function parseLiveSearch(value: string, label = ''): LiveSearch {
   const url = new URL(value)
   if (
-    !['www.pathofexile.com', 'pathofexile.com'].includes(url.hostname) ||
+    !['www.pathofexile.com', 'pathofexile.com', 'www.pathofexile2.com', 'pathofexile2.com'].includes(
+      url.hostname
+    ) ||
     url.protocol !== 'https:' ||
     url.port ||
     url.username ||

@@ -17,7 +17,7 @@ afterEach(() => {
   useSettingsStore.setState({ disabled: originalDisabled })
 })
 
-it.each(['Search Items...', '+ Add Stat Filter'])(
+it.each(['Search Items...', '+ Add Stat Filter', '+ Add Stat Group'])(
   'prefixes typing in %s before the site receives it and preserves the cursor',
   (placeholder) => {
     document.body.innerHTML = `<input class="multiselect__input" placeholder="${placeholder}">`
@@ -41,6 +41,17 @@ it.each(['', ' life', '~life'])('leaves %j unchanged', (value) => {
   input.value = value
   input.dispatchEvent(new InputEvent('input', { bubbles: true }))
   expect(input.value).toBe(value)
+})
+
+it('prefixes typing in an item input identified by its search-bar position', () => {
+  document.body.innerHTML =
+    '<div class="search-bar"><div class="search-left"><input class="multiselect__input"></div></div>'
+  const input = document.querySelector<HTMLInputElement>('input')!
+  input.value = 'life'
+  let received = ''
+  input.addEventListener('input', () => (received = input.value))
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  expect(received).toBe('~life')
 })
 
 it('respects the separate search setting', () => {

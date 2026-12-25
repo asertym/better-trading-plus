@@ -14,7 +14,12 @@ import { browser } from 'wxt/browser'
 import { startSearchHistoryEnhancer } from '../lib/searchHistoryEnhancer'
 
 export default defineContentScript({
-  matches: ['*://www.pathofexile.com/trade*', '*://pathofexile.com/trade*'],
+  matches: [
+    '*://www.pathofexile.com/trade*',
+    '*://pathofexile.com/trade*',
+    '*://www.pathofexile2.com/trade*',
+    '*://pathofexile2.com/trade*',
+  ],
   cssInjectionMode: 'ui',
   runAt: 'document_start',
   async main(ctx) {
@@ -52,7 +57,28 @@ export default defineContentScript({
       await new Promise<void>((resolve) =>
         document.addEventListener('DOMContentLoaded', () => resolve(), { once: true })
       )
-    if (ctx.isInvalid || !document.querySelector('#trade')) return
+    // The trade UI is rendered by the SPA after data loads, so the trade
+    // root may not exist yet at DOMContentLoaded. PoE1 uses #trade; PoE2
+    // has no #trade and uses .trade__main instead. Wait for either instead
+    // of giving up and never mounting the panel.
+    const hasTradeRoot = () =>
+      !!document.querySelector('#trade, .trade__main')
+    if (!hasTradeRoot()) {
+      await new Promise<void>((resolve) => {
+        const observer = new MutationObserver(() => {
+          if (hasTradeRoot()) {
+            observer.disconnect()
+            resolve()
+          }
+        })
+        observer.observe(document, { childList: true, subtree: true })
+        ctx.onInvalidated(() => {
+          observer.disconnect()
+          resolve()
+        })
+      })
+    }
+    if (ctx.isInvalid || !hasTradeRoot()) return
     const queryClient = new QueryClient()
     const onStorage = (changes: Record<string, unknown>, area: string) => {
       if (area !== 'local') return

@@ -28,7 +28,12 @@ export default {
     web_accessible_resources: [
       {
         resources: ['assets/images/*', 'item-capture.js', 'live-search.js', 'search-history.js'],
-        matches: ['*://*.pathofexile.com/*', '*://pathofexile.com/*'],
+        matches: [
+          '*://*.pathofexile.com/*',
+          '*://pathofexile.com/*',
+          '*://*.pathofexile2.com/*',
+          '*://pathofexile2.com/*',
+        ],
       },
     ],
     icons: { 128: 'assets/images/logo.png' },

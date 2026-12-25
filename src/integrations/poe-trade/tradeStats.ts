@@ -38,7 +38,7 @@ async function tradeCatalogData<T>(
   if (stored && valid(stored.value) && Number(stored.expiresAt) > Date.now()) return stored.value
   try {
     const origin =
-      typeof location !== 'undefined' && /(^|\.)pathofexile\.com$/.test(location.hostname)
+      typeof location !== 'undefined' && /(^|\.)pathofexile2?\.com$/.test(location.hostname)
         ? location.origin
         : 'https://www.pathofexile.com'
     const response = await fetch(new URL(path, origin).href, {

@@ -38,7 +38,9 @@ export function buildTradeUrl(
   const source = new URL(origin)
   if (
     source.protocol !== 'https:' ||
-    !['www.pathofexile.com', 'pathofexile.com'].includes(source.hostname) ||
+    !['www.pathofexile.com', 'pathofexile.com', 'www.pathofexile2.com', 'pathofexile2.com'].includes(
+      source.hostname
+    ) ||
     source.port ||
     source.username ||
     source.password ||

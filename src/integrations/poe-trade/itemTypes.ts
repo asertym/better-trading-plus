@@ -14,7 +14,7 @@ async function itemTypes(version: '1' | '2') {
   const request = (async () => {
     try {
       const origin =
-        typeof location !== 'undefined' && /(^|\.)pathofexile\.com$/.test(location.hostname)
+        typeof location !== 'undefined' && /(^|\.)pathofexile2?\.com$/.test(location.hostname)
           ? location.origin
           : 'https://www.pathofexile.com'
       const url = new URL(`/api/trade${version === '2' ? '2' : ''}/data/items`, origin)
