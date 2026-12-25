@@ -9,8 +9,7 @@ export const enhancerIds = [
   'unique-price-sparklines',
 ] as const
 // Hidden and disabled by default: less useful in modern PoE.
-// 'maximum-sockets',
-// 'regroup-similars',
+export const hiddenEnhancerIds = ['maximum-sockets', 'regroup-similars'] as const
 export const searchEnhancementIds = [
   'search-history',
   'merged-live-searches',
@@ -35,10 +34,6 @@ function initializeOptIn(flag: string, feature: string) {
   preferences.setItem(flag, 'true')
 }
 
-initializeOptIn('bt-unique-sparklines-initialized', 'unique-price-sparklines')
-initializeOptIn('bt-live-merge-initialized', 'merged-live-searches')
-initializeOptIn('bt-search-tilde-initialized', 'default-search-filter-tilde')
-
 // Combine the separate stat/search tilde toggles into one. Remap saved state so the
 // combined toggle stays on if either input previously had tilde autofill enabled.
 export function migrateTildeSetting() {
@@ -54,24 +49,43 @@ export function migrateTildeSetting() {
   }
   preferences.setItem('bt-disabled-settings', next.join(','))
 }
-migrateTildeSetting()
+
+// One-time migrations, gated by a version marker so they run once per install
+// instead of on every page load. Bump the marker when adding a new one-shot
+// migration.
+const SETTINGS_VERSION = '1'
+if (preferences.getItem('bt-settings-version') !== SETTINGS_VERSION) {
+  initializeOptIn('bt-unique-sparklines-initialized', 'unique-price-sparklines')
+  initializeOptIn('bt-live-merge-initialized', 'merged-live-searches')
+  initializeOptIn('bt-search-tilde-initialized', 'default-search-filter-tilde')
+  migrateTildeSetting()
+  preferences.setItem('bt-settings-version', SETTINGS_VERSION)
+}
+
+// Every setting toggle, visible or hidden, addressed by one typed id.
+export type SettingId =
+  | (typeof enhancerIds)[number]
+  | (typeof hiddenEnhancerIds)[number]
+  | (typeof searchEnhancementIds)[number]
+  | typeof hideBookmarkPricesId
 
 export type SearchEnhancementId = (typeof searchEnhancementIds)[number]
 
 export const useSettingsStore = create<{
-  disabled: string[]
-  toggle: (id: string) => void
+  disabled: SettingId[]
+  toggle: (id: SettingId) => void
 }>((set) => ({
-  disabled: preferences.getItem('bt-disabled-settings')?.split(',').filter(Boolean) ?? [
+  // Legacy values may hold ids no longer in SettingId; the cast is the
+  // boundary between raw localStorage and the typed store.
+  disabled: (preferences.getItem('bt-disabled-settings')?.split(',').filter(Boolean) ?? [
     ...new Set([
       ...(preferences.getItem('bt-disabled-enhancers') ?? '').split(',').filter(Boolean),
       'unique-price-sparklines',
       'merged-live-searches',
-      'maximum-sockets',
-      'regroup-similars',
+      ...hiddenEnhancerIds,
       'default-search-filter-tilde',
     ]),
-  ],
+  ]) as SettingId[],
   toggle: (id) =>
     set((state) => {
       const disabled = state.disabled.includes(id)
@@ -87,5 +101,5 @@ export const useSettingsStore = create<{
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (event) => {
     if (event.key === 'bt-disabled-settings' && event.newValue !== null)
-      useSettingsStore.setState({ disabled: event.newValue.split(',').filter(Boolean) })
+      useSettingsStore.setState({ disabled: event.newValue.split(',').filter(Boolean) as SettingId[] })
   })

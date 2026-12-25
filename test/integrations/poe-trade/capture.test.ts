@@ -29,7 +29,7 @@ it('observes XHR item responses without changing them and restores the hook', ()
   const xhr = new XMLHttpRequest()
   xhr.open('GET', '/api/trade/fetch/item-one')
   Object.defineProperty(xhr, 'responseText', { value: JSON.stringify({ result }) })
-  xhr.dispatchEvent(new Event('load'))
+  xhr.dispatchEvent(new Event('loadend'))
   const message = post.mock.calls[0][0]
   expect(message.type).toBe('bt-result-items')
   expect(JSON.parse(message.payload)[0].item.name).toBe('Mageblood')

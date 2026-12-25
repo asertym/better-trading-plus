@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon'
 import { DndProvider, SortableGroup, SortableItem } from '../../components/Sortable'
 import { FOLDER_DATA } from '../../components/sortableCollision'
 import { currentLocation } from '../../integrations/poe-trade/location'
-import { getFolders, saveFolders, removeFolder, type Folder } from '../../lib/bookmarks/storage'
+import { getFolders, removeFolder, type Folder } from '../../lib/bookmarks/storage'
 import { bookmarkQueryKeys } from '../../lib/bookmarks/queryKeys'
 import { DragPreview } from './components/DragPreview'
 import { FolderEditorDialog } from './components/FolderEditorDialog'
@@ -33,22 +33,13 @@ export function BookmarksPanel() {
   // All drag state (folder/trade reordering, live cross-folder moves, persistence).
   const dnd = useBookmarkDnd({ folders: serverFolders, visible, expanded, serverTrades })
 
-  const mutation = useMutation({
-    mutationFn: saveFolders,
-    onMutate: async (items) => {
-      await client.cancelQueries({ queryKey: bookmarkQueryKeys.folders() })
-      client.setQueryData(bookmarkQueryKeys.folders(), items)
-    },
-    onError: () => client.invalidateQueries({ queryKey: bookmarkQueryKeys.folders() }),
-    onSuccess: () => client.invalidateQueries({ queryKey: bookmarkQueryKeys.all }),
-  })
   const removeMutation = useMutation({
     mutationFn: removeFolder,
     onSettled: () => client.invalidateQueries({ queryKey: bookmarkQueryKeys.all }),
   })
 
   const toggleArchive = (folder: Folder) =>
-    mutation.mutate([
+    void dnd.commitFolderList([
       ...dnd.folders.filter((item) => item.id !== folder.id),
       {
         ...folder,
@@ -58,17 +49,16 @@ export function BookmarksPanel() {
   const saveEditing = () => {
     if (!editing) return
     const exists = dnd.folders.some((folder) => folder.id === editing.id)
-    mutation.mutate(
-      exists
-        ? dnd.folders.map((folder) => (folder.id === editing.id ? editing : folder))
-        : [...dnd.folders, editing],
-      {
-        onSuccess: () => {
-          expand([...expanded, editing.id])
-          setEditing(null)
-        },
-      }
-    )
+    void dnd
+      .commitFolderList(
+        exists
+          ? dnd.folders.map((folder) => (folder.id === editing.id ? editing : folder))
+          : [...dnd.folders, editing]
+      )
+      .then(() => {
+        expand([...expanded, editing.id])
+        setEditing(null)
+      })
   }
   return (
     <section className="bt-bookmarks">
@@ -86,7 +76,7 @@ export function BookmarksPanel() {
         </button>
       </div>
       {folders.isPending && <p role="status">Loading bookmarks…</p>}
-      {(folders.error || mutation.error || removeMutation.error || dnd.error) && (
+      {(folders.error || removeMutation.error || dnd.error) && (
         <p role="alert">Unable to save or load bookmarks.</p>
       )}
       <div className="bt-folder-list">
@@ -136,7 +126,7 @@ export function BookmarksPanel() {
       {editing && (
         <FolderEditorDialog
           folder={editing}
-          saving={mutation.isPending}
+          saving={dnd.saving}
           isExisting={dnd.folders.some((folder) => folder.id === editing.id)}
           onChange={setEditing}
           onSave={saveEditing}

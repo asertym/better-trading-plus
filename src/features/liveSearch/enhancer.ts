@@ -1,3 +1,4 @@
+import { readRuntimeMessage } from '../../lib/runtimeMessages'
 import { subscribePageUpdates } from '../../lib/page/updates'
 import { createLiveToolbar } from './toolbar'
 import { browser } from 'wxt/browser'
@@ -141,9 +142,9 @@ export function startLiveSearchEnhancer() {
   }
   window.addEventListener('message', receive)
   const runtime = (input: unknown) => {
-    const request = input as { type?: string; url?: string; label?: string }
+    const request = readRuntimeMessage(input)
     if (!running) return
-    if (request?.type === 'bt-live-activate') {
+    if (request.type === 'bt-live-activate') {
       if (!state.native) activateLiveSearch()
       return Promise.resolve({
         native: state.native ? { url: state.native.url, label: label() } : undefined,

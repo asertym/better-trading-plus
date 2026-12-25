@@ -126,12 +126,16 @@ export function useBookmarkDnd({
   const containerOf = (id: string) =>
     folderIds.has(id) ? id : (locate(trades, id)?.folderId ?? null)
 
+  // The single folder write path: optimistic setQueryData plus a silent save.
   const commitFolders = (next: Folder[]) => {
     client.setQueryData(bookmarkQueryKeys.folders(), next)
-    folderOverride.hold(
-      next,
-      reorder.mutateAsync(next).catch(() => undefined)
-    )
+    folderOverride.hold(next, reorder.mutateAsync(next).catch(() => undefined))
+  }
+  const commitFolderList = (next: Folder[]): Promise<boolean> => {
+    client.setQueryData(bookmarkQueryKeys.folders(), next)
+    const request = reorder.mutateAsync(next).then(() => true, () => false) // silent save
+    folderOverride.hold(next, request.then(() => true))
+    return request
   }
 
   const commitTrades = (final: TradesByFolder) => {
@@ -204,6 +208,10 @@ export function useBookmarkDnd({
     /** The folder the dragged trade currently sits in reads as the drop target. */
     dropFolderId: activeId && !folderIds.has(activeId) ? containerOf(activeId) : null,
     error: saveFailed || Boolean(reorder.error),
+    /** Panel folder edits (archive, rename, create); resolves true on save. */
+    commitFolderList,
+    /** True while a folder save is in flight. */
+    saving: reorder.isPending,
     /** Spread onto <DndProvider>. */
     provider: {
       collisionDetection: createBookmarkCollision(openIds),

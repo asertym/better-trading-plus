@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { useSettingsStore } from '../../src/stores/settings'
+import { useSettingsStore, type SettingId } from '../../src/stores/settings'
 import { startSearchEnhancements } from '../../src/lib/searchEnhancements'
 
 let stop: () => void
@@ -73,7 +73,8 @@ it('applies shortcuts with tilde enabled or disabled and notifies the item searc
   input.placeholder = ''
   let received = ''
   input.addEventListener('input', () => (received = input.value))
-  for (const disabled of [[], ['default-search-filter-tilde']]) {
+  // Simulates legacy localStorage state, so the ids are cast at the boundary.
+  for (const disabled of [[], ['default-search-filter-tilde']] as SettingId[][]) {
     useSettingsStore.setState({ disabled })
     input.value = '~boots il;40 '
     input.dispatchEvent(new InputEvent('input', { bubbles: true }))
@@ -254,7 +255,7 @@ it.each(['il:40', 'il;40', 'il40'])(
   }
 )
 
-it.each([
+const enterCases: { value: string; placeholder: string; disabled: SettingId[]; composing: boolean }[] = [
   { value: 'boots', placeholder: 'Search Items...', disabled: [], composing: false },
   { value: 'unknown:40', placeholder: 'Search Items...', disabled: [], composing: false },
   { value: 'il:40', placeholder: '+ Add Stat Filter', disabled: [], composing: false },
@@ -265,7 +266,8 @@ it.each([
     composing: false,
   },
   { value: 'il:40', placeholder: 'Search Items...', disabled: [], composing: true },
-])(
+]
+it.each(enterCases)(
   'preserves normal Enter handling for $value ($placeholder, disabled=$disabled, composing=$composing)',
   ({ value, placeholder, disabled, composing }) => {
     useSettingsStore.setState({ disabled })

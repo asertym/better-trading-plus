@@ -11,6 +11,7 @@ import {
     enhancerIds,
     hideBookmarkPricesId,
     searchEnhancementIds,
+    type SettingId,
     useSettingsStore,
 } from '../../stores/settings'
 import { usePanelStore } from '../../stores/panel'
@@ -173,7 +174,7 @@ export function AboutPanel() {
     )
 }
 
-function SettingRow({ id, label, action }: { id: string; label: string; action?: ReactNode }) {
+function SettingRow({ id, label, action }: { id: SettingId; label: string; action?: ReactNode }) {
     const { disabled, toggle } = useSettingsStore()
     return (
         <div className="bt-setting-row">

@@ -23,6 +23,54 @@ function applyShortcut(key: string, value: string, warn: (message: string) => vo
   return result.ok
 }
 
+// A shortcut token: an optional '~' prefix, a key, and its argument.
+interface ShortcutToken {
+  prefix: '~' | ''
+  key: string
+  argument: string
+  start: number
+  end: number
+  /** True when a space follows the argument, i.e. the user paused after it. */
+  paused: boolean
+}
+
+// Tokens begin at the start of the input or after whitespace, so a token typed
+// mid-word is left alone. Full form: key;argument / key:argument. Short form:
+// il40 / ilvl30-90 with no separator.
+function findShortcutTokens(original: string): ShortcutToken[] {
+  const tokens: ShortcutToken[] = []
+  for (let i = 0; i < original.length; ) {
+    if (i > 0 && !/\s/.test(original[i - 1])) {
+      i++
+      continue
+    }
+    let j = i
+    const prefix = original[j] === '~' ? ('~' as const) : ('' as const)
+    if (prefix) j++
+    const full = /^([a-z][a-z0-9]*)([:;])(\S+)/i.exec(original.slice(j))
+    if (full) {
+      // The trailing space pauses the token, so it is consumed with the token.
+      const paused = j + full[0].length < original.length
+      let end = j + full[0].length
+      while (end < original.length && /\s/.test(original[end])) end++
+      tokens.push({ prefix, key: full[1], argument: full[3], start: i, end, paused })
+      i = end
+      continue
+    }
+    const short = /^(ilvl|il)(\d+(?:-\d*)?)/i.exec(original.slice(j))
+    if (short) {
+      const paused = j + short[0].length < original.length
+      let end = j + short[0].length
+      while (end < original.length && /\s/.test(original[end])) end++
+      tokens.push({ prefix, key: short[1], argument: short[2], start: i, end, paused })
+      i = end
+      continue
+    }
+    i++
+  }
+  return tokens
+}
+
 // Consume only completed tokens, leaving unknown or invalid shortcuts available to edit.
 export function consumeSearchShortcuts(
   input: HTMLInputElement,
@@ -48,37 +96,31 @@ export function consumeSearchShortcuts(
   const end = input.selectionEnd ?? start
   let removedBeforeStart = 0
   let removedBeforeEnd = 0
-  const value = original.replace(
-    /(?<!\S)(~?)([a-z][a-z0-9]*)[:;]([^\s]+)(\s+|$)|(?<!\S)(~?)(il|ilvl)(\d+(?:-\d*)?)(\s+|$)/gi,
-    (
-      match,
-      prefix,
-      key,
-      argument,
-      _space,
-      shortPrefix,
-      shortKey,
-      shortArgument,
-      _shortSpace,
-      offset: number
-    ) => {
-      if (!complete && !(_space ?? _shortSpace)) return match
-      if (
-        !applyShortcut(
-          (key ?? shortKey).toLowerCase(),
-          (argument ?? shortArgument).toLowerCase(),
-          (message) => warnings.add(message)
-        )
+  const consumed: ShortcutToken[] = []
+  for (const token of findShortcutTokens(original)) {
+    // Only consume a shortcut once the user pauses with a space, so partial tokens stay editable.
+    if (!complete && !token.paused) continue
+    if (
+      !applyShortcut(
+        token.key.toLowerCase(),
+        token.argument.toLowerCase(),
+        (message) => warnings.add(message)
       )
-        return match
-      const replacement = prefix ?? shortPrefix
-      const removed = match.length - replacement.length
-      removedBeforeStart += Math.max(0, Math.min(removed, start - offset - replacement.length))
-      removedBeforeEnd += Math.max(0, Math.min(removed, end - offset - replacement.length))
-      return replacement
-    }
-  )
+    )
+      continue
+    const removed = token.end - token.start - token.prefix.length
+    removedBeforeStart += Math.max(0, Math.min(removed, start - token.start - token.prefix.length))
+    removedBeforeEnd += Math.max(0, Math.min(removed, end - token.start - token.prefix.length))
+    consumed.push(token)
+  }
   onWarnings?.([...warnings])
+  let value = ''
+  let cursor = 0
+  for (const token of consumed) {
+    value += original.slice(cursor, token.start) + token.prefix
+    cursor = token.end
+  }
+  value += original.slice(cursor)
   if (value === original) return false
   input.value = value === '~' ? '' : value
   input.setSelectionRange(

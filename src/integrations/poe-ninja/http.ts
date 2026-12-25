@@ -1,4 +1,16 @@
+import { browser } from 'wxt/browser'
 import { reportIntegrationIssue } from '../diagnostics'
+
+// Called from the background worker; the manifest version keeps the
+// User-Agent current with every release instead of a hardcoded one.
+function userAgent() {
+  try {
+    return `BetterTrading/${browser.runtime.getManifest().version} (+https://github.com/poe-world/better-trading)`
+  } catch {
+    // No manifest outside the extension runtime (e.g. tests).
+    return 'BetterTrading (+https://github.com/poe-world/better-trading)'
+  }
+}
 
 export function requestOverview(
   version: '1' | '2',
@@ -11,7 +23,7 @@ export function requestOverview(
     {
       signal: AbortSignal.timeout(15000),
       headers: {
-        'User-Agent': 'BetterTrading/0.1.3 (+https://github.com/poe-world/better-trading)',
+        'User-Agent': userAgent(),
       },
     }
   )

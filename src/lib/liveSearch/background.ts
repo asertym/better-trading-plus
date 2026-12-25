@@ -1,3 +1,4 @@
+import { readRuntimeMessage } from '../runtimeMessages'
 import { browser } from 'wxt/browser'
 import { createLiveCoordinator } from './coordinator'
 import { createBookmarkLiveManager } from './bookmarks'
@@ -107,16 +108,8 @@ export function registerLiveSearchCoordinator() {
   })
   browser.tabs.onRemoved.addListener((id) => coordinator.remove(id))
   browser.runtime.onMessage.addListener((input: unknown, sender) => {
-    const message = input as {
-      query?: string
-      url?: string
-      label?: string
-      native?: { url: string; label?: string }
-      target?: number
-      items?: BookmarkLiveSearch[]
-      create?: boolean
-    }
-    if (typeof message?.query !== 'string' || !message.query.startsWith('live-search-')) return
+    const message = readRuntimeMessage(input)
+    if (typeof message.query !== 'string' || !message.query.startsWith('live-search-')) return
     const id = sender.tab?.id
     if (id === undefined || !sender.url || sender.frameId !== 0) return
     try {
@@ -133,29 +126,33 @@ export function registerLiveSearchCoordinator() {
         .then(() => coordinator.targets())
         .catch(() => [])
     if (message.query === 'live-search-bookmarks') {
+      // Untrusted payload: one boundary cast, then validate every element.
+      const items = Array.isArray(message.items) ? (message.items as BookmarkLiveSearch[]) : []
+      const { target } = message
       if (
-        !Array.isArray(message.items) ||
-        !message.items.length ||
-        message.items.length > 500 ||
-        message.items.some(
-          (item) => !item || !validUrl(item.url) || typeof item.label !== 'string'
-        ) ||
-        (message.target !== undefined && !Number.isInteger(message.target))
+        !items.length ||
+        items.length > 500 ||
+        items.some((item) => !item || !validUrl(item.url) || typeof item.label !== 'string') ||
+        (target !== undefined && (typeof target !== 'number' || !Number.isInteger(target)))
       )
         return Promise.resolve({ ok: false, message: 'Invalid bookmark searches.' })
-      return addBookmarks(message.items, {
-        target: message.target,
+      return addBookmarks(items, {
+        target: typeof target === 'number' ? target : undefined,
         create: message.create === true,
       }).catch(failure)
     }
     if (message.query === 'live-search-status') {
+      const native =
+        message.native && typeof message.native === 'object'
+          ? (message.native as { url: string; label?: string })
+          : undefined
       if (
-        message.native &&
-        (!validUrl(message.native.url) ||
-          new URL(message.native.url).origin !== new URL(sender.url).origin)
+        !native ||
+        !validUrl(native.url) ||
+        new URL(native.url).origin !== new URL(sender.url).origin
       )
         return
-      coordinator.update(id, message.native)
+      coordinator.update(id, native)
       if (!validUrl(message.url)) return Promise.resolve([])
       const url = message.url
       return refresh()
@@ -165,12 +162,13 @@ export function registerLiveSearchCoordinator() {
     if (
       message.query === 'live-search-merge' &&
       validUrl(message.url) &&
+      typeof message.target === 'number' &&
       Number.isInteger(message.target)
     )
       return coordinator
         .merge(
           id,
-          message.target!,
+          message.target,
           message.url,
           typeof message.label === 'string' ? message.label.slice(0, 100) : ''
         )
