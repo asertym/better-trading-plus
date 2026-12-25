@@ -73,6 +73,27 @@ it('prefers the decoded slug title over stat filters when no bookmark matches', 
     client.clear()
   }
 })
+it('uses the live typed item name over a stale decoded slug title', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  window.history.replaceState({}, '', '/trade/search/Standard/H4sIslug')
+  document.title = 'Trade'
+  document.body.innerHTML =
+    '<div class="search-bar"><div class="search-left"><input value="Mageblood"></div></div>'
+  vi.mocked(recordCurrentSearch).mockResolvedValue(true)
+  vi.mocked(getFolders).mockResolvedValue([])
+  vi.mocked(searchTitle).mockResolvedValue('Previous Search')
+  const client = new QueryClient()
+  const stop = startPageController(client)
+  try {
+    await vi.waitFor(() => expect(document.title).toBe('Mageblood - Trade'))
+  } finally {
+    stop()
+    client.clear()
+    document.body.innerHTML = ''
+  }
+})
+
 it('records a submitted search even when the slug does not change', async () => {
   const before = calls()
   const controller = await startController()

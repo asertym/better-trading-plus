@@ -5,7 +5,7 @@ import { currentLocation } from '../integrations/poe-trade/location'
 import { watchSearchSubmissions } from '../integrations/poe-trade/searchSubmit'
 import { getFolders, getTrades } from './bookmarks/storage'
 import { recordCurrentSearch } from './history'
-import { recommendTitle } from '../integrations/poe-trade/searchPanel'
+import { liveSearchTitle, recommendTitle } from '../integrations/poe-trade/searchPanel'
 import { searchTitle } from '../integrations/poe-trade/searchQuery'
 
 export function startPageController(client: QueryClient) {
@@ -75,12 +75,16 @@ export function startPageController(client: QueryClient) {
             )
         )
       ).flat()
-      // Title priority: the saved bookmark, then the item name decoded from the
-      // slug itself (no DOM needed), and only then the panel's stat filters.
+      // Title priority: the saved bookmark, then the item name/category live
+      // in the search panel (the URL slug still holds the previous search
+      // while typing, so decoding it first would shadow the new search), then
+      // the item name decoded from the slug, and only then stat filters.
       const segment =
         matches[0]?.title ||
         (context.type === 'search'
-          ? (await searchTitle(context.slug, context.version)) || recommendTitle()
+          ? liveSearchTitle() ||
+            (await searchTitle(context.slug, context.version)) ||
+            recommendTitle()
           : '')
       if (!stopped) {
         title = (segment ? segment + ' - ' : '') + baseTitle

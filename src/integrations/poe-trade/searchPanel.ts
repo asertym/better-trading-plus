@@ -1,18 +1,23 @@
-export function recommendTitle() {
+// Live item name / category typed in the search panel, before the site has
+// re-encoded the URL slug. This is what the tab should show while searching,
+// without a saved bookmark. Use the same selector as itemSearchText():
+// requiring a .search-panel ancestor silently missed the name input.
+export function liveSearchTitle() {
   const read = (selector: string) => document.querySelector<HTMLInputElement>(selector)?.value || ''
-  const name = read('.search-panel .search-bar .search-left input')
+  const name = read('.search-bar .search-left input')
+  if (name) return name
   const category = read(
     '.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(1) input'
   )
+  if (!category || category === 'Any') return ''
   const rarity = read(
     '.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(2) input'
   )
-  return (
-    name ||
-    (category === 'Any' ? '' : category) +
-      (category && rarity && rarity !== 'Any' ? ` (${rarity})` : '') ||
-    searchedStats().join(' · ')
-  )
+  return category + (rarity && rarity !== 'Any' ? ` (${rarity})` : '')
+}
+
+export function recommendTitle() {
+  return liveSearchTitle() || searchedStats().join(' · ')
 }
 export function searchedStats() {
   return [
